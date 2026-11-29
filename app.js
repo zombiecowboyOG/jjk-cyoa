@@ -263,13 +263,13 @@ function sortOptions(priceLabel){
 }
 function catalogView(){
  const isTool=tab==='Cursed tools', term=query.trim().toLowerCase();
- const list=catalog.filter(x=>x.tool===isTool&&(isTool||!classFilter||x.primaryClass===classFilter)&&(isTool||!costSection||x.cost===+costSection)&&(!term||[x.name,x.old,x.lapse,x.id].some(v=>v.toLowerCase().includes(term))));
+ const list=catalog.filter(x=>x.tool===isTool&&(isTool||!classFilter||x.primaryClass===classFilter)&&(isTool||!costSection||x.cost===+costSection)&&(!term||[x.name,x.old,x.id].some(v=>v.toLowerCase().includes(term))));
  list.sort(listComparators[sort]);
  const pages=Math.max(1,Math.ceil(list.length/18));page=Math.min(page,pages-1);
  $('results').innerHTML=`<p class="muted">${list.length} ${isTool?'cursed tools':'techniques'}</p><div class="grid">${list.slice(page*18,page*18+18).map(x=>{
   const picked=state.picks.includes(x.id), short=state.shortlist.includes(x.id);
   const summary=catalogSummary(x,240);
-  return `<article class="card"><div class="tag">Vol. ${x.volume} · ${esc(x.primaryClass)} · ${pickPrice(x)}</div><strong>${esc(x.name)}</strong>${x.lapse?`<small>Lapse · ${esc(x.lapse)}</small>`:''}${summary?`<small>${esc(summary)}</small>`:''}<div class="actions"><button data-entry="${x.id}">Details</button><button data-pick="${x.id}" aria-pressed="${picked}" ${!isTool&&noTechnique()?'disabled':''}>${picked?'Remove':'Choose'}</button>${isTool?'':`<button data-short="${x.id}" aria-pressed="${short}" ${!short&&state.shortlist.length>=4?'disabled':''}>${short?'Shortlisted':'Shortlist'}</button>`}</div></article>`;
+  return `<article class="card"><div class="tag">Vol. ${x.volume} · ${esc(x.primaryClass)} · ${pickPrice(x)}</div><strong>${esc(x.name)}</strong>${summary?`<small>${esc(summary)}</small>`:''}<div class="actions"><button data-entry="${x.id}">Details</button><button data-pick="${x.id}" aria-pressed="${picked}" ${!isTool&&noTechnique()?'disabled':''}>${picked?'Remove':'Choose'}</button>${isTool?'':`<button data-short="${x.id}" aria-pressed="${short}" ${!short&&state.shortlist.length>=4?'disabled':''}>${short?'Shortlisted':'Shortlist'}</button>`}</div></article>`;
  }).join('')}</div><div class="pager"><button data-page="-1" ${page===0?'disabled':''}>Previous</button>${page+1} / ${pages}<button data-page="1" ${page+1===pages?'disabled':''}>Next</button></div>`;
 }
 function fieldNotes(label,key){return `<label>${label}<textarea data-note="${key}">${esc(state.notes[key]||'')}</textarea></label>`;}
@@ -422,7 +422,6 @@ function sheetText(){
   if(x.tool)continue;
   const parts=techniqueParts(x);
   if(parts.core)lines.push(parts.core);
-  if(x.lapse)lines.push('Lapse · '+x.lapse);
   if(parts.extensions.length)lines.push('Extensions · '+parts.extensions.join(', ')+' ('+(selected('Perks','Technique Savant')?'Technique Savant':'Develop in play')+')');
   for(const [kind,heading] of parts.powers)lines.push(heading+' · '+unlockText(kind,x));
  }
@@ -473,8 +472,7 @@ function summary(){
 function save(){try{localStorage.setItem('jjk-cyoa-v1',JSON.stringify(state));}catch{}summary();}
 function render(){reconcile();$('name').value=state.name;$('mode').value=state.mode;$('tabs').innerHTML=tabs.map(t=>`<button data-tab="${t}" aria-pressed="${t===tab}">${t}</button>`).join('');renderPanel();save();}
 function showCatalogDetail(entry){
- const lapse=entry.lapse?`<p class="tag">Cursed Technique Lapse · ${esc(entry.lapse)}</p>`:'';
- $('detailBody').innerHTML=`<h2>${esc(entry.name)}</h2><p class="tag">Volume ${entry.volume} · ${esc(entry.primaryClass)} · ${pickPrice(entry)}</p>${lapse}
+ $('detailBody').innerHTML=`<h2>${esc(entry.name)}</h2><p class="tag">Volume ${entry.volume} · ${esc(entry.primaryClass)} · ${pickPrice(entry)}</p>
  <div class="catalog-prose">${catalogProse(entry)}</div>`;
  $('detail').showModal();
 }

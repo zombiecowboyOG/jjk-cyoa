@@ -59,12 +59,11 @@ function catalogSections(entry, copy = playerCatalogCopy(entry)) {
 }
 
 function catalogOpening(entry, text) {
- const opening = text.replace(/^Lapse\s*[-—–:]\s*[^:]+:\s*/i,'');
  if (entry.tool) {
-  return opening.replace(/ is (?:a|an) Level \d+ cursed (?:tool|weapon) resembling /, ' resembles ')
+  return text.replace(/ is (?:a|an) Level \d+ cursed (?:tool|weapon) resembling /, ' resembles ')
    .replace(/^(A|An) (?=.{0,100}\.$)/, article => entry.name + ' is ' + article.toLowerCase());
  }
- return opening.replace(/^The user (?:can|is able to)\s+/, () => entry.name + ' lets the user ')
+ return text.replace(/^The user (?:can|is able to)\s+/, () => entry.name + ' lets the user ')
   .replace(/^This (?:cursed )?technique allows the user to\s+/, () => entry.name + ' lets the user ');
 }
 
@@ -83,9 +82,9 @@ function descriptionCandidates(paragraphs) {
    if (result.length && /\d/.test(item)) result.at(-1).list.push(item);
    continue;
   }
-  const match = /^Lapse\s+—/.test(paragraph) ? null : paragraph.match(labeledApplication);
+  const match = paragraph.match(labeledApplication);
   const label = match?.[1];
-  const prose = match ? match[2] : paragraph.replace(/^Lapse\s+—\s*[^:]+:\s*/, '');
+  const prose = match ? match[2] : paragraph;
   let previous;
   for (const {segment} of catalogSentences.segment(tightenCatalogParagraph(prose))) {
    const sentence = segment.trim();

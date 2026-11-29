@@ -99,18 +99,18 @@ Maximum Technique — Dead Calm
 
 For one minute, the field reaches about 200 meters and drives conditions toward equilibrium much faster, stripping much of the force even from powerful physical attacks. At full output, it nearly immobilizes you as well.
 
-Domain Expansion — Equilibrium
+Domain Expansion — Still Weather
 
 Sure-Hit — Neutral State: Physical conditions throughout the Domain move toward rest, 20°C, ordinary atmospheric pressure, minimal vibration, and stable mechanical equilibrium. You can relax individual conditions and exempt your own deliberate movement. Attacks become subject to the field once they leave your body.`,
  },
  '1-52': {
   name: 'Kinetic Battery',
-  text: `Impact Charge absorbs some of the kinetic energy transferred to your body and stores it for later. An impact can exceed your absorption and still injure or displace you. Cutting and piercing attacks are harder to absorb, and attacks whose danger isn’t primarily kinetic provide little or no charge. Stored energy dissipates if left unused.
+  text: `Kinetic Battery absorbs some of the kinetic energy transferred to your body and stores it for later. An impact can exceed your absorption and still injure or displace you. Cutting and piercing attacks are harder to absorb, and attacks whose danger isn’t primarily kinetic provide little or no charge. Stored energy dissipates if left unused.
 
 You release stored energy through direct contact. During release, your body briefly enters a Breaker state to withstand the reaction force.
 
 Extension — Power Strike: Release energy through a physical strike to increase its impact.
-Extension — Dead Stop: Absorb your own momentum to stop abruptly.
+Extension — Momentum Brake: Absorb your own momentum to stop abruptly.
 Extension — Catch: Absorb the momentum of an object you successfully catch.
 Extension — Launch: Release energy through your feet for a jump or burst of acceleration.
 Extension — Counter: Absorb a strike and use part of its force in an immediate response.
