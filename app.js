@@ -324,7 +324,7 @@ function renderPanel(){
  let content='';
  if(tab==='Profile')content=`<h2>Character profile</h2>${selectField('Origin / Heavenly Restriction','origin',Object.entries(origins).map(([k,v])=>[k,k+' · '+v+' JP']),state.origin)}<p class="muted" id="origin-effect">${esc(originDescriptions[state.origin])}</p>${choices('Affiliation',true)}${choices('Background',true)}`;
  if(tab==='Stats'){
-  content=`<h2>Stats</h2><p class="muted">Each purchased rank above 1 costs 1 JP. Ranks 1–10 are benchmarks with uneven gaps. Compare ranks 5, 8, and 10 with the canon examples below.</p>
+  content=`<h2>Stats</h2><p class="muted">Each purchased rank above 1 costs 1 JP. Stat ranks have diminishing returns, so each additional rank gives you a smaller improvement as you near 10. Compare ranks 5, 8, and 10 with the canon examples below.</p>
   ${attributes.map((name,i)=>{
    const [min,max]=statBounds(i);
    const [description,examples]=statGuides[i];
