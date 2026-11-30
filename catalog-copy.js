@@ -7,7 +7,7 @@ const editedCatalogCopy = {
 
 Cursed Technique Reversal — Repulsion
 
-An incoming inorganic object rebounds on contact without gaining kinetic energy.
+An incoming inorganic object rebounds on contact without damaging the user.
 
 Maximum Technique — Avalanche
 
