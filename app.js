@@ -15,7 +15,7 @@ const statGuides=[
 const origins={'Sorcerer':0,'Cursed Body':0,'Zero Cursed Energy':5,'Incomplete Zero':2,'Cursed Spirit':3,'Mutated Cursed Corpse':3,'Incarnated Sorcerer':2,'Vessel':3};
 const originDescriptions={
  Sorcerer:'A human with standard access to cursed energy. Choose stats, an innate technique, and jujutsu abilities normally.',
- 'Cursed Body':'A Heavenly Restriction locks Physicality at 1 and grants +3 CE Reserves, +2 CE Output, and +2 CE Control, each capped at 10. Reverse Cursed Technique can heal injuries but cannot undo the restriction.',
+ 'Cursed Body':'A Heavenly Restriction locks Physicality at 1 and grants +3 CE Reserves, +2 CE Output, and +2 CE Control. CE Reserves can reach 12. CE Output and CE Control cap at 10. Reverse Cursed Technique can heal injuries but cannot undo the restriction.',
  'Zero Cursed Energy':'A Heavenly Restriction sets all three CE stats to 0 and grants Physicality 10 and Heavenly Senses. You cannot use innate techniques, CE reinforcement, or other abilities that require cursed energy. Your lack of CE also changes how barriers and Domains recognize you.',
  'Incomplete Zero':'A partial Heavenly Restriction locks CE Reserves at 1, caps CE Output and Control at 2, and grants +3 Physicality up to 8 and enhanced mundane senses. You cannot take an innate technique. Barriers and Domains still recognize you normally.',
  'Cursed Spirit':'Your body is made of cursed energy. You regenerate by spending CE and are especially vulnerable to positive energy. You can learn ordinary jujutsu and choose an innate technique, but cannot buy RCT: Self. This origin is required to recruit cursed spirit companions.',
@@ -65,8 +65,22 @@ const costOf=(group,name)=>optionGroups[group]?.find(x=>x[0]===name)?.[1]||0;
 const selected=(group,name)=>state.choices[group]?.includes(name);
 const zero=()=>state.origin==='Zero Cursed Energy';
 const noTechnique=()=>zero()||state.origin==='Incomplete Zero';
-const statBounds=i=>zero()&&i<3?[0,0]:zero()&&i===3?[10,10]:state.origin==='Cursed Body'&&i===3?[1,1]:state.origin==='Incomplete Zero'&&i<3?[1,i===0?1:2]:[1,10-(state.origin==='Cursed Body'?([3,2,2][i]||0):0)];
-const effective=i=>state.origin==='Cursed Body'?state.stats[i]+([3,2,2][i]||0):state.origin==='Incomplete Zero'&&i===3?Math.min(8,state.stats[i]+3):state.stats[i];
+const cursedBodyBonuses=[3,2,2];
+function statBounds(i){
+ if(i===3){
+  if(zero())return [10,10];
+  if(state.origin==='Cursed Body')return [1,1];
+  if(state.origin==='Incomplete Zero')return [1,5];
+  return [1,selected('Perks','Exceptional Physiology')?9:7];
+ }
+ if(i<3){
+  if(zero())return [0,0];
+  if(state.origin==='Incomplete Zero')return [1,i===0?1:2];
+  if(state.origin==='Cursed Body')return [1,(i===0?12:10)-cursedBodyBonuses[i]];
+ }
+ return [1,10];
+}
+const effective=i=>state.origin==='Cursed Body'?state.stats[i]+(cursedBodyBonuses[i]||0):state.origin==='Incomplete Zero'&&i===3?state.stats[i]+3:state.stats[i];
 const signGroup=g=>['Drawbacks','Complications'].includes(g)?-1:1;
 const refundCap={Drawbacks:8,Complications:6};
 const groupTotal=g=>(state.choices[g]||[]).reduce((sum,name)=>sum+costOf(g,name),0);
@@ -222,9 +236,12 @@ function choices(group,single=false){
  const cap=refundCap[group];
  return `<section class="section"><h3>${group}</h3>${cap?`<small>${Math.min(cap,groupTotal(group))} / ${cap} refund JP</small>`:''}<div class="grid">${rows.map(([name,cost,description])=>{
   const effect=group==='Advanced'?jujutsuDescriptions[name]:description;
+  const perkNote=group==='Perks'&&name==='Exceptional Physiology'
+   ? ' Raises your ordinary Physicality cap to 9. Ranks 8 and 9 still cost 1 JP each. Heavenly Restriction limits take precedence.'
+   : '';
   const isSelected=selected(group,name), reason=group==='Advanced'?advancedReason(name):group==='Background'&&name==='Clan Heir'&&!['Minor Clan','Major Clan'].some(x=>selected('Affiliation',x))?'Requires a clan affiliation.':'';
   const unavailable=reason||(cap&&groupTotal(group)+cost>cap?'Refund cap reached.':'');
-  return `<article class="card"><strong>${esc(name)}</strong><small>${cost===0?'Free':(cap?'+':'')+cost+' JP'}</small>${effect?`<small>${esc(effect)}</small>`:''}${unavailable&&!isSelected?`<small>${esc(unavailable)}</small>`:''}<button data-group="${group}" data-option="${esc(name)}" data-single="${single}" aria-pressed="${!!isSelected}" ${unavailable&&!isSelected?'disabled':''}>${isSelected?'Selected':'Select'}</button></article>`;
+  return `<article class="card"><strong>${esc(name)}</strong><small>${cost===0?'Free':(cap?'+':'')+cost+' JP'}</small>${effect?`<small>${esc(effect+perkNote)}</small>`:''}${unavailable&&!isSelected?`<small>${esc(unavailable)}</small>`:''}<button data-group="${group}" data-option="${esc(name)}" data-single="${single}" aria-pressed="${!!isSelected}" ${unavailable&&!isSelected?'disabled':''}>${isSelected?'Selected':'Select'}</button></article>`;
  }).join('')}</div></section>`;
 }
 const primaryClasses=[...new Set(catalog.filter(entry=>!entry.tool).map(entry=>entry.primaryClass))].sort();
@@ -324,7 +341,19 @@ function renderPanel(){
  let content='';
  if(tab==='Profile')content=`<h2>Character profile</h2>${selectField('Origin / Heavenly Restriction','origin',Object.entries(origins).map(([k,v])=>[k,k+' · '+v+' JP']),state.origin)}<p class="muted" id="origin-effect">${esc(originDescriptions[state.origin])}</p>${choices('Affiliation',true)}${choices('Background',true)}`;
  if(tab==='Stats'){
-  content=`<h2>Stats</h2><p class="muted">Each purchased rank above 1 costs 1 JP. Stat ranks have diminishing returns, so each additional rank gives you a smaller improvement as you near 10. Compare ranks 5, 8, and 10 with the canon examples below.</p>
+  content=`<h2>Stats</h2><p class="muted">Each purchased rank above 1 costs 1 JP. Stat ranks have diminishing returns, so each additional rank gives you a smaller improvement at higher ranks. Compare ranks 5, 8, and 10 with the canon examples below.</p>
+  <section class="section">
+   <h3>Physicality caps</h3>
+   <p class="muted">Physicality measures your body before cursed energy reinforcement.</p>
+   <table><thead><tr><th scope="col">Build</th><th scope="col">Physicality</th></tr></thead><tbody>
+    <tr><th scope="row">Standard build</th><td>Caps at 7</td></tr>
+    <tr><th scope="row">Exceptional Physiology</th><td>Caps at 9. Ranks 8 and 9 cost 1 JP each.</td></tr>
+    <tr><th scope="row">Incomplete Zero</th><td>+3, up to 8</td></tr>
+    <tr><th scope="row">Zero Cursed Energy</th><td>Fixed at 10</td></tr>
+    <tr><th scope="row">Cursed Body</th><td>Fixed at 1</td></tr>
+   </tbody></table>
+   <p class="muted">Cursed Body grants +3 CE Reserves, capped at 12, and +2 CE Output and Control, each capped at 10.</p>
+  </section>
   ${attributes.map((name,i)=>{
    const [min,max]=statBounds(i);
    const [description,examples]=statGuides[i];
