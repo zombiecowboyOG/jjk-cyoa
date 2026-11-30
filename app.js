@@ -10,7 +10,7 @@ const statGuides=[
  ['How precisely and efficiently you use cursed energy. Better control reduces waste and helps with delicate applications.', '5 Nobara · 8 Kusakabe · 10 Gojo'],
  ['Your natural strength, speed, durability, and stamina before cursed energy reinforcement.', '5 Yuta · 8 Yuji · 10 Toji'],
  ['Your close-combat skill, including striking, grappling, footwork, and weapon fundamentals.', '5 Megumi · 8 Todo · 10 Gojo'],
- ['Your grasp of jujutsu fundamentals, such as barrier work and reading techniques. Buy advanced abilities separately.', '5 Nobara · 8 Nanami · 10 Kenjaku']
+ ['Measures how well you understand and apply jujutsu fundamentals, such as reading an opponent’s technique. You’ll buy advanced abilities separately in the Jujutsu tab.', '5 Nobara · 8 Nanami · 10 Kenjaku']
 ];
 const origins={'Sorcerer':0,'Cursed Body':0,'Zero Cursed Energy':5,'Incomplete Zero':2,'Cursed Spirit':3,'Mutated Cursed Corpse':3,'Incarnated Sorcerer':2,'Vessel':3};
 const originDescriptions={
