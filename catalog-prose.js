@@ -189,12 +189,35 @@ function toolDescription(entry) {
  return '<section><h3>Description</h3>'+content+'</section>';
 }
 
+function quickTechniqueRead(entry, sections) {
+ const edited = conciseCatalogDescriptions[entry.id];
+ const first = edited ? edited.split(/\n\s*\n/, 1)[0] : sections.description[0];
+ if (!first) return '';
+ const opening = catalogOpening(entry, first.replace(labeledApplication,'$2'));
+ const sentences = Array.from(catalogSentences.segment(opening), part => part.segment.trim());
+ let read = sentences[0];
+ for (const sentence of sentences.slice(1,3)) {
+  if (wordCount(read + ' ' + sentence) > 55 || exampleSentence.test(sentence)) break;
+  read += ' ' + sentence;
+ }
+ return read;
+}
+
 function catalogProse(entry) {
- if (entry.tool) return toolDescription(entry);
+ if (entry.tool) {
+  const read = toolQuickReads[entry.id] || catalogSummary(entry, 380);
+  return read ? '<p>'+esc(read)+'</p><details><summary>Full tool details</summary>'+toolDescription(entry)+'</details>'
+   : toolDescription(entry);
+ }
  const sections = catalogSections(entry);
  const weakness = sections.weakness || catalogSections(entry,entry.body).weakness;
- const weaknessBlock = weakness ? '<p><strong>Primary weakness.</strong> '+esc(weakness)+'</p>' : '';
- const base = '<section><h3>Description</h3>'+baseDescription(entry,sections)+weaknessBlock+'</section>';
+ const quickRead = quickTechniqueRead(entry, sections);
+ const firstWeakness = weakness && catalogSentences.segment(weakness)[Symbol.iterator]().next().value?.segment.trim();
+ const briefWeakness = firstWeakness && wordCount(firstWeakness) <= 24 ? firstWeakness : '';
+ const weaknessBlock = weakness && weakness !== briefWeakness ? '<p><strong>Primary weakness.</strong> '+esc(weakness)+'</p>' : '';
+ const base = (quickRead ? '<p>'+esc(quickRead)+'</p>' : '')+
+  (briefWeakness ? '<p><strong>Weakness.</strong> '+esc(briefWeakness)+'</p>' : '')+
+  '<details'+(quickRead?'':' open')+'><summary>Full technique details</summary>'+baseDescription(entry,sections)+weaknessBlock+'</details>';
  const extensions = !sections.extensions.length ? '' : '<details><summary>Extensions</summary><p class="muted">'+
   (selected('Perks','Technique Savant') && state.picks.includes(entry.id)
    ? 'Available at character creation through Technique Savant.'
@@ -210,6 +233,7 @@ function catalogProse(entry) {
 }
 
 function catalogSummary(entry, maxLength=280, sections=catalogSections(entry)) {
+ if (entry.tool && toolQuickReads[entry.id]) return toolQuickReads[entry.id];
  const first = conciseCatalogDescriptions[entry.id] || sections.description[0];
  if (!first) return '';
  const text = catalogOpening(entry, first.replace(labeledApplication,'$2'));
