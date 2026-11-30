@@ -90,11 +90,15 @@ function quickTechniqueRead(entry, sections) {
  return read;
 }
 
+function toolOverview(entry) {
+ const read = toolQuickReads[entry.id] || catalogSummary(entry, 380);
+ return [read,toolPlayNotes[entry.id]].filter(Boolean).join(' ');
+}
+
 function catalogProse(entry) {
  if (entry.tool) {
-  const read = toolQuickReads[entry.id] || catalogSummary(entry, 380);
-  const note = toolPlayNotes[entry.id];
-  return read ? '<p>'+esc(read)+(note?' '+esc(note):'')+'</p>' : '';
+  const overview = toolOverview(entry);
+  return overview ? '<p>'+esc(overview)+'</p>' : '';
  }
  const sections = catalogSections(entry);
  const quickRead = quickTechniqueRead(entry, sections);
@@ -120,4 +124,25 @@ function catalogSummary(entry, maxLength=280, sections=catalogSections(entry)) {
  const text = catalogOpening(entry, first.replace(labeledApplication,'$2'));
  const sentence = catalogSentences.segment(text)[Symbol.iterator]().next().value?.segment.trim();
  return sentence && sentence.length <= maxLength && /[.!?][)”"’']?$/.test(sentence) ? sentence : '';
+}
+
+const catalogSearchIndex = new Map();
+const normalizeCatalogSearch = text => text.toLowerCase().replace(/\s+/g,' ').trim();
+
+function matchesCatalogSearch(entry, term) {
+ if (!catalogSearchIndex.has(entry.id)) {
+  const fields = [entry.name,entry.old,entry.id];
+  if (entry.tool) {
+   fields.push(toolOverview(entry));
+  } else {
+   const sections = catalogSections(entry);
+   fields.push(quickTechniqueRead(entry, sections),catalogSummary(entry,240,sections));
+   for (const extension of sections.extensions) fields.push(extension.name,extension.text);
+   for (const power of sections.powers.values()) {
+    fields.push(power.name,...power.paragraphs.map(tightenCatalogParagraph));
+   }
+  }
+  catalogSearchIndex.set(entry.id, fields.filter(Boolean).map(normalizeCatalogSearch));
+ }
+ return catalogSearchIndex.get(entry.id).some(field=>field.includes(term));
 }

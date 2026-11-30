@@ -261,8 +261,8 @@ function sortOptions(priceLabel){
  return [['name-asc','Name: A–Z'],['name-desc','Name: Z–A'],['price-asc',priceLabel+': low to high'],['price-desc',priceLabel+': high to low']];
 }
 function catalogView(){
- const isTool=tab==='Cursed tools', term=query.trim().toLowerCase();
- const list=catalog.filter(x=>x.tool===isTool&&(isTool||!classFilter||x.primaryClass===classFilter)&&(isTool||!costSection||x.cost===+costSection)&&(!term||[x.name,x.old,x.id].some(v=>v.toLowerCase().includes(term))));
+ const isTool=tab==='Cursed tools', term=normalizeCatalogSearch(query);
+ const list=catalog.filter(x=>x.tool===isTool&&(isTool||!classFilter||x.primaryClass===classFilter)&&(isTool||!costSection||x.cost===+costSection)&&(!term||matchesCatalogSearch(x,term)));
  list.sort(listComparators[sort]);
  const pages=Math.max(1,Math.ceil(list.length/18));page=Math.min(page,pages-1);
  $('results').innerHTML=`<p class="muted">${list.length} ${isTool?'cursed tools':'techniques'}</p><div class="grid">${list.slice(page*18,page*18+18).map(x=>{
@@ -310,7 +310,7 @@ function renderPanel(){
    ${!tools&&noTechnique()?'<p class="bad">Your origin cannot take an innate cursed technique.</p>':''}
    ${randomDrawControls(tools)}
    ${tools?'':`<nav class="cost-nav" aria-label="Technique cost in JP">${['',...levels.map(String)].map(value=>`<button data-cost="${value}" aria-pressed="${costSection===value}">${value?value+' JP':'All costs'}</button>`).join('')}</nav>`}
-   <div class="filters"><input id="search" type="search" aria-label="Search catalog" placeholder="Search by name or entry ID" value="${esc(query)}">${tools?'':selectField('Primary classification','classFilter',[['','All classifications'],...primaryClasses.map(x=>[x,x])],classFilter)}${selectField('Sort','sort',sortOptions('Listed price'),sort)}</div><div id="shortlistHost">${tools?'':shortlistView()}</div><div id="results"></div>`;
+   <div class="filters"><input id="search" type="search" aria-label="Search catalog by name or description" placeholder="Search names or descriptions" value="${esc(query)}">${tools?'':selectField('Primary classification','classFilter',[['','All classifications'],...primaryClasses.map(x=>[x,x])],classFilter)}${selectField('Sort','sort',sortOptions('Listed price'),sort)}</div><div id="shortlistHost">${tools?'':shortlistView()}</div><div id="results"></div>`;
   catalogView();return;
  }
  let content='';
