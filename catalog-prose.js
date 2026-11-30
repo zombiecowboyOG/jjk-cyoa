@@ -74,21 +74,6 @@ function renderApplicationParagraph(text) {
  return '<p>'+esc(tightenCatalogParagraph(text))+'</p>';
 }
 
-const toolPropertyHeading = /^(?:(?:(?:Primary |Secondary |Tertiary )?Cursed (?:Property|Properties)|(?:Secondary |Tertiary |Trump |Master |Thinker )Property|Thinker Function|Overdrive)\s+[—–-]\s+[^.!?:]+|[A-Z][\p{L}’-]*(?: (?:[A-Z][\p{L}’-]*|of|and|the|to|for|in)){0,5}:?)$/u;
-
-function toolDescription(entry) {
- const content = playerCatalogCopy(entry).trim().split(/\n\s*\n/).filter(paragraph=>!weaknessHeading.test(paragraph.replace(/\s+/g,' ').trim())).map(paragraph => {
-  const lines = paragraph.split('\n').map(line=>line.trim()).filter(Boolean);
-  if (lines.every(line=>listItem.test(line))) {
-   return '<ul>'+lines.map(line=>'<li>'+esc(line.replace(listItem,''))+'</li>').join('')+'</ul>';
-  }
-  const text = lines.join(' ');
-  if (toolPropertyHeading.test(text)) return '<h4>'+esc(text.replace(/:$/,''))+'</h4>';
-  return renderApplicationParagraph(text);
- }).join('');
- return '<section><h3>Description</h3>'+content+'</section>';
-}
-
 function quickTechniqueRead(entry, sections) {
  const edited = conciseCatalogDescriptions[entry.id];
  const first = edited ? edited.split(/\n\s*\n/, 1)[0] : sections.description[0];
@@ -109,9 +94,7 @@ function catalogProse(entry) {
  if (entry.tool) {
   const read = toolQuickReads[entry.id] || catalogSummary(entry, 380);
   const note = toolPlayNotes[entry.id];
-  if (!read) return toolDescription(entry);
-  return '<p>'+esc(read)+(note?' '+esc(note):'')+
-   '</p><details><summary>Full tool details</summary>'+toolDescription(entry)+'</details>';
+  return read ? '<p>'+esc(read)+(note?' '+esc(note):'')+'</p>' : '';
  }
  const sections = catalogSections(entry);
  const quickRead = quickTechniqueRead(entry, sections);
