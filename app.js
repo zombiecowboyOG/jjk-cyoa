@@ -4,6 +4,14 @@ const $=id=>document.getElementById(id);
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const modes={Rookie:25,Standard:40,Elite:50,Prodigy:60,Monster:75,Unrestricted:100};
 const attributes=['CE Reserves','CE Output','CE Control','Physicality','Hand-to-Hand','Jujutsu Skill'];
+const statGuides=[
+ ['Your total cursed energy. Larger reserves let you fight longer and use costly abilities more often.', '5 Noritoshi Kamo · 8 Choso · 10 Sukuna'],
+ ['How much cursed energy you can release at once. It sets the ceiling for reinforcement and raw technique power.', '5 Panda · 8 Nanami · 10 Ryu Ishigori'],
+ ['How precisely and efficiently you use cursed energy. Better control reduces waste and helps with delicate applications.', '5 Nobara · 8 Kusakabe · 10 Gojo'],
+ ['Your natural strength, speed, durability, and stamina before cursed energy reinforcement.', '5 Yuta · 8 Yuji · 10 Toji'],
+ ['Your close-combat skill, including striking, grappling, footwork, and weapon fundamentals.', '5 Megumi · 8 Todo · 10 Gojo'],
+ ['Your grasp of jujutsu fundamentals, such as barrier work and reading techniques. Buy advanced abilities separately.', '5 Nobara · 8 Nanami · 10 Kenjaku']
+];
 const origins={'Sorcerer':0,'Cursed Body':0,'Zero Cursed Energy':5,'Incomplete Zero':2,'Cursed Spirit':3,'Mutated Cursed Corpse':3,'Incarnated Sorcerer':2,'Vessel':3};
 const originDescriptions={
  Sorcerer:'A human with standard access to cursed energy. Choose stats, an innate technique, and jujutsu abilities normally.',
@@ -315,8 +323,19 @@ function renderPanel(){
  }
  let content='';
  if(tab==='Profile')content=`<h2>Character profile</h2>${selectField('Origin / Heavenly Restriction','origin',Object.entries(origins).map(([k,v])=>[k,k+' · '+v+' JP']),state.origin)}<p class="muted" id="origin-effect">${esc(originDescriptions[state.origin])}</p>${choices('Affiliation',true)}${choices('Background',true)}`;
- if(tab==='Stats')content=`<h2>Stats</h2><p class="muted">Each purchased level above 1 costs 1 JP.</p>${attributes.map((a,i)=>{const [min,max]=statBounds(i);return `<div class="row"><span>${a}</span><button data-stat="${i}" data-delta="-1" aria-label="Decrease ${a}" ${state.stats[i]<=min?'disabled':''}>−</button><strong>${effective(i)}</strong><button data-stat="${i}" data-delta="1" aria-label="Increase ${a}" ${state.stats[i]>=max?'disabled':''}>+</button></div>`;}).join('')}`;
- if(tab==='Stats')content+=statsBenchmark();
+ if(tab==='Stats'){
+  content=`<h2>Stats</h2><p class="muted">Each purchased rank above 1 costs 1 JP. Ranks 1–10 are benchmarks with uneven gaps. Compare ranks 5, 8, and 10 with the canon examples below.</p>
+  ${attributes.map((name,i)=>{
+   const [min,max]=statBounds(i);
+   const [description,examples]=statGuides[i];
+   return `<div class="row">
+    <span><strong>${name}</strong><br><small>${description}</small><br><small>${examples}</small></span>
+    <button data-stat="${i}" data-delta="-1" aria-label="Decrease ${name}" ${state.stats[i]<=min?'disabled':''}>−</button>
+    <strong>${effective(i)}</strong>
+    <button data-stat="${i}" data-delta="1" aria-label="Increase ${name}" ${state.stats[i]>=max?'disabled':''}>+</button>
+   </div>`;
+  }).join('')}${statsBenchmark()}`;
+ }
  if(tab==='Character sheet')content=sheetView();
  if(tab==='Jujutsu')content=`<h2>Advanced jujutsu</h2>${choices('Advanced')}`;
  if(tab==='Shikigami')content=shikigamiView();
