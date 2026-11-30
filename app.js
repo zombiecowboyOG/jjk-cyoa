@@ -225,7 +225,6 @@ function techniqueParts(x){
  return {
   core:catalogSummary(x,280,sections),
   extensions:sections.extensions.map(extension=>extension.name),
-  weakness:sections.weakness,
   powers:sectionKinds.flatMap(kind=>{
    const power=sections.powers.get(kind);
    return power?[[kind,kind+' · '+power.name]]:[];
@@ -247,8 +246,8 @@ function shortlistView(){
  const list=state.shortlist.map(id=>byId.get(id)).filter(Boolean);
  if(!list.length)return '';
  return `<details id="shortlist" class="section" ${list.length>1?'open':''}><summary>Technique shortlist · ${list.length} / 4</summary><div class="grid">${list.map(x=>{
-  const {core,weakness}=techniqueParts(x);
-  return `<article class="card"><strong>${esc(x.name)}</strong><small>${pickPrice(x)}</small>${core?`<p>${esc(core)}</p>`:''}<small><b>Primary weakness</b> · ${esc(weakness||'See full technique details for limitations.')}</small><div class="actions"><button data-entry="${x.id}">Details</button><button data-short="${x.id}">Remove</button></div></article>`;
+  const core=catalogSummary(x);
+  return `<article class="card"><strong>${esc(x.name)}</strong><small>${pickPrice(x)}</small>${core?`<p>${esc(core)}</p>`:''}<div class="actions"><button data-entry="${x.id}">Details</button><button data-short="${x.id}">Remove</button></div></article>`;
  }).join('')}</div></details>`;
 }
 const byName=(a,b)=>a.name.localeCompare(b.name);
