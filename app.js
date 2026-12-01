@@ -2,9 +2,14 @@
 const {catalog,profiles,ladder,groups}=window.SOURCE;
 const $=id=>document.getElementById(id);
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const modes={Rookie:25,Standard:24,Elite:50,Prodigy:60,Monster:75,Unrestricted:100};
-const standardStatBudget=22;
-const usesStatPoints=()=>state.mode==='Standard';
+const modes={
+ Rookie:{jp:15,sp:13},
+ Standard:{jp:24,sp:22},
+ Elite:{jp:30,sp:28},
+ Prodigy:{jp:36,sp:34},
+ Monster:{jp:45,sp:42},
+ Unrestricted:{jp:60,sp:86}
+};
 const attributes=['CE Reserves','CE Output','CE Control','Physicality','Hand-to-Hand','Jujutsu Skill'];
 const statGuides=[
  ['Your total cursed energy. Larger reserves let you fight longer and use costly abilities more often.', '5 Noritoshi Kamo · 8 Choso · 10 Yuta · Sukuna above 10'],
@@ -151,18 +156,18 @@ function statSpend(){
  return state.stats.reduce((sum,rank,i)=>{
   const [min,max]=statBounds(i);
   if(min===max)return sum;
-  const extra=usesStatPoints()?Math.max(0,rank-7)*(Math.max(0,rank-7)+1)/2:0;
-  return sum+rank-1+extra;
+  const premiumRanks=Math.max(0,rank-7);
+  return sum+rank-1+premiumRanks*(premiumRanks+1)/2;
  },0);
 }
 function totals(){
  const refund=Object.keys(refundCap).reduce((s,g)=>s+Math.min(refundCap[g],groupTotal(g)),0);
- const spent=state.shikigami.filter(x=>!shikigamiIssue(x)).reduce((s,x)=>s+(shikigamiTypes[x.role]||0),0)+(origins[state.origin]||0)+(usesStatPoints()?0:statSpend())+state.picks.reduce((s,id)=>s+pickCost(byId.get(id)),0)+Object.keys(state.choices).filter(g=>signGroup(g)>0).reduce((s,g)=>s+groupTotal(g),0);
- const starting=modes[state.mode];
+ const spent=state.shikigami.filter(x=>!shikigamiIssue(x)).reduce((s,x)=>s+(shikigamiTypes[x.role]||0),0)+(origins[state.origin]||0)+state.picks.reduce((s,id)=>s+pickCost(byId.get(id)),0)+Object.keys(state.choices).filter(g=>signGroup(g)>0).reduce((s,g)=>s+groupTotal(g),0);
+ const {jp:starting,sp:spStarting}=modes[state.mode];
  const jpFromUnusedKp=companionTotals().jpFromUnusedKp;
- const stats=usesStatPoints()?{spStarting:standardStatBudget,spSpent:statSpend()}:null;
+ const spSpent=statSpend();
  return {spent,refund,starting,jpFromUnusedKp,left:starting+refund+jpFromUnusedKp-spent,
-  ...(stats?{...stats,spLeft:stats.spStarting-stats.spSpent}:{})};
+  spStarting,spSpent,spLeft:spStarting-spSpent};
 }
 function advancedReason(name){
  const [, ,prereq,feature]=advanced.find(x=>x[0]===name)||[];
@@ -245,7 +250,7 @@ function choices(group,single=false){
  return `<section class="section"><h3>${group}</h3>${cap?`<small>${Math.min(cap,groupTotal(group))} / ${cap} refund JP</small>`:''}<div class="grid">${rows.map(([name,cost,description])=>{
   const effect=group==='Advanced'?jujutsuDescriptions[name]:description;
   const perkNote=group==='Perks'&&name==='Exceptional Physiology'
-   ? ' Raises your ordinary Physicality cap to 9. Buy ranks 8 and 9 at the usual price for your mode. Heavenly Restriction limits take precedence.'
+   ? ' Raises your ordinary Physicality cap to 9. Ranks 8 and 9 cost 2 and 3 SP respectively. Heavenly Restriction limits take precedence.'
    : '';
   const isSelected=selected(group,name), reason=group==='Advanced'?advancedReason(name):group==='Background'&&name==='Clan Heir'&&!['Minor Clan','Major Clan'].some(x=>selected('Affiliation',x))?'Requires a clan affiliation.':'';
   const unavailable=reason||(cap&&groupTotal(group)+cost>cap?'Refund cap reached.':'');
@@ -349,13 +354,13 @@ function renderPanel(){
  let content='';
  if(tab==='Profile')content=`<h2>Character profile</h2>${selectField('Origin / Heavenly Restriction','origin',Object.entries(origins).map(([k,v])=>[k,k+' · '+v+' JP']),state.origin)}<p class="muted" id="origin-effect">${esc(originDescriptions[state.origin])}</p>${choices('Affiliation',true)}${choices('Background',true)}`;
  if(tab==='Stats'){
-  content=`<h2>Stats</h2><p class="muted">${usesStatPoints()?`Standard mode starts with ${standardStatBudget} Stat Points (SP). Ranks 2–7 cost 1 SP each. Ranks 8, 9, and 10 cost 2, 3, and 4 SP respectively. Pay for ranks before applying origin bonuses. JP and SP cannot be exchanged.`:'Each purchased rank above 1 costs 1 JP in this mode.'} Stat ranks mark benchmarks. The gap between ranks can vary by attribute.</p>
+  content=`<h2>Stats</h2><p class="muted">${state.mode} mode starts with ${modes[state.mode].sp} Stat Points (SP). Ranks 2–7 cost 1 SP each. Ranks 8, 9, and 10 cost 2, 3, and 4 SP respectively. Pay for ranks before applying origin bonuses. JP and SP cannot be exchanged. Stat ranks mark benchmarks. The gap between ranks can vary by attribute.</p>
   <section class="section">
    <h3>Physicality caps</h3>
    <p class="muted">Physicality measures your body before cursed energy reinforcement.</p>
    <table><thead><tr><th scope="col">Build</th><th scope="col">Physicality</th></tr></thead><tbody>
     <tr><th scope="row">Standard build</th><td>Caps at 7</td></tr>
-    <tr><th scope="row">Exceptional Physiology</th><td>Caps at 9. Buy ranks 8 and 9 at the usual price for your mode.</td></tr>
+    <tr><th scope="row">Exceptional Physiology</th><td>Caps at 9. Ranks 8 and 9 cost 2 and 3 SP respectively.</td></tr>
     <tr><th scope="row">Incomplete Zero</th><td>+3, up to 8</td></tr>
     <tr><th scope="row">Zero Cursed Energy</th><td>Fixed at 10</td></tr>
     <tr><th scope="row">Cursed Body</th><td>Fixed at 1</td></tr>
@@ -475,7 +480,7 @@ function statsBenchmark(){
 function sheetText(){
  const {spent,refund,starting,jpFromUnusedKp,left,spStarting,spSpent,spLeft}=totals();
  const lines=[state.name||'Unnamed sorcerer',state.origin+' · '+state.mode,`${spent} JP spent · ${starting} JP starting · ${refund} JP refunded · ${jpFromUnusedKp} bonus JP from unused KP · ${left} JP remaining`,'','Stats',...attributes.map((a,i)=>a+' · '+effective(i))];
- if(spStarting)lines.splice(3,0,`${spSpent} SP spent · ${spStarting} SP starting · ${spLeft} SP remaining`);
+ lines.splice(3,0,`${spSpent} SP spent · ${spStarting} SP starting · ${spLeft} SP remaining`);
  for(const x of state.picks.map(id=>byId.get(id))){
   lines.push('',x.name+' · '+pickPrice(x));
   if(x.tool)continue;
@@ -524,8 +529,8 @@ function importBuild(raw){
 function summary(){
  const {left,spent,refund,starting,jpFromUnusedKp,spStarting,spSpent,spLeft}=totals();
  const overBudget=left<0||spLeft<0;
- $('budget').textContent=left+' JP remaining'+(spStarting?' · '+spLeft+' SP remaining':'');$('budget').classList.toggle('bad',overBudget);
- $('summary').innerHTML=`<h2>Your build</h2><div class="score ${left<0?'bad':''}">${left} JP left</div><p class="muted">${spent} JP spent · ${starting} JP starting · ${refund} JP refunded · ${jpFromUnusedKp} bonus JP from unused KP</p>${spStarting?`<p class="${spLeft<0?'bad':'muted'}">${spSpent} / ${spStarting} SP spent · ${spLeft} SP left</p>`:''}${spLeft<0?'<p class="bad">Over your SP budget. Lower one or more stats to finish.</p>':''}${left<0?'<p class="bad">Over your JP budget. Remove purchases or adjust your companion lineup to finish.</p>':''}<p><strong>${esc(state.name||'Unnamed sorcerer')}</strong><br><small>${esc(state.origin)}</small></p>${state.picks.map(id=>{const x=byId.get(id);return `<div class="row"><span>${esc(x.name)}</span><small>${pickPrice(x)}</small><button ${isRandomPick(x)?`data-undo-random="${pickCategory(x)}"`:`data-pick="${id}"`} aria-label="${isRandomPick(x)?'Undo random draw for':'Remove'} ${esc(x.name)}">×</button></div>`;}).join('')}<div class="actions section"><button id="export" class="primary" ${overBudget?'disabled':''}>Export build</button><button id="reset">Reset</button></div>`;
+ $('budget').textContent=left+' JP remaining · '+spLeft+' SP remaining';$('budget').classList.toggle('bad',overBudget);
+ $('summary').innerHTML=`<h2>Your build</h2><div class="score ${left<0?'bad':''}">${left} JP left</div><p class="muted">${spent} JP spent · ${starting} JP starting · ${refund} JP refunded · ${jpFromUnusedKp} bonus JP from unused KP</p><p class="${spLeft<0?'bad':'muted'}">${spSpent} / ${spStarting} SP spent · ${spLeft} SP left</p>${spLeft<0?'<p class="bad">Over your SP budget. Lower one or more stats to finish.</p>':''}${left<0?'<p class="bad">Over your JP budget. Remove purchases or adjust your companion lineup to finish.</p>':''}<p><strong>${esc(state.name||'Unnamed sorcerer')}</strong><br><small>${esc(state.origin)}</small></p>${state.picks.map(id=>{const x=byId.get(id);return `<div class="row"><span>${esc(x.name)}</span><small>${pickPrice(x)}</small><button ${isRandomPick(x)?`data-undo-random="${pickCategory(x)}"`:`data-pick="${id}"`} aria-label="${isRandomPick(x)?'Undo random draw for':'Remove'} ${esc(x.name)}">×</button></div>`;}).join('')}<div class="actions section"><button id="export" class="primary" ${overBudget?'disabled':''}>Export build</button><button id="reset">Reset</button></div>`;
  const {left:companionLeft}=companionTotals();
  $('summary').insertAdjacentHTML('beforeend',`<p class="muted">${companionLeft} / ${companionBudget} KP unspent</p>${state.companionPicks.map(id=>{const companion=companionsById.get(id);return `<div class="row"><span>${esc(companion.name)}</span><small>${companion.cost} KP</small></div>`;}).join('')}`);
 }
@@ -573,7 +578,7 @@ function showBenchmarkProfile(profile){
  <div class="catalog-prose">${benchmarkBuild(profile.body)}</div>`;
  $('detail').showModal();
 }
-$('mode').innerHTML=Object.entries(modes).map(([n,c])=>`<option value="${n}">${n} · ${c} JP${n==='Standard'?' + '+standardStatBudget+' SP':''}</option>`).join('');
+$('mode').innerHTML=Object.entries(modes).map(([name,{jp,sp}])=>`<option value="${name}">${name} · ${jp} JP + ${sp} SP</option>`).join('');
 document.addEventListener('input',e=>{
  const el=e.target;
  if(el.id==='name'){state.name=el.value;save();}
