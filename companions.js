@@ -1192,7 +1192,7 @@ window.COMPANIONS = [
       "Culling Game"
     ],
     "bio": [
-      "Towa led a provincial estate’s curse hunters in the late Heian era and put her name on the order when her patron recalled them to guard his storehouses, leaving outlying households without help. She accepted Kenjaku’s offer after learning the patron had agreed to return. She still feels responsible for her hunters and knows how easily he could call them back into service."
+      "Towa led a provincial estate’s curse hunters in the late Heian era. When her patron ordered them back to guard his storehouses one winter, she signed the order herself. Her hunters remembered that she took the blame, and the outlying households remembered that no one came. Towa accepted Kenjaku’s offer after learning that her former patron had also agreed to incarnate. She still feels responsible for the people she led and the households she left unprotected."
     ],
     "stats": [
       8,
