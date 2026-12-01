@@ -15,7 +15,7 @@ const statGuides=[
 const origins={'Sorcerer':0,'Cursed Body':0,'Zero Cursed Energy':5,'Incomplete Zero':2,'Cursed Spirit':3,'Mutated Cursed Corpse':3,'Incarnated Sorcerer':2,'Vessel':3};
 const originDescriptions={
  Sorcerer:'A human with standard access to cursed energy. Choose stats, an innate technique, and jujutsu abilities normally.',
- 'Cursed Body':'A Heavenly Restriction locks Physicality at 1 and grants +3 CE Reserves, +2 CE Output, and +2 CE Control. CE Reserves can reach 12. CE Output and CE Control cap at 10. Reverse Cursed Technique can heal injuries but cannot undo the restriction.',
+ 'Cursed Body':'A Heavenly Restriction locks Physicality at 1 and grants +3 CE Reserves, +2 CE Output, and +2 CE Control. CE Reserves can reach 12. CE Output and CE Control cap at 10. Unbound Cursed Energy lets compatible effects work across kilometers and potentially reach nationwide with development. You can control linked proxies remotely and perceive through them. Touch effects still require contact through a suitable proxy. With preparation or equipment, you can bank cursed energy for later. Reverse Cursed Technique can heal injuries but cannot undo the restriction.',
  'Zero Cursed Energy':'A Heavenly Restriction sets all three CE stats to 0 and grants Physicality 10 and Heavenly Senses. You cannot use innate techniques, CE reinforcement, or other abilities that require cursed energy. Your lack of CE also changes how barriers and Domains recognize you.',
  'Incomplete Zero':'A partial Heavenly Restriction locks CE Reserves at 1, caps CE Output and Control at 2, and grants +3 Physicality up to 8 and enhanced mundane senses. You cannot take an innate technique. Barriers and Domains still recognize you normally.',
  'Cursed Spirit':'Your body is made of cursed energy. You regenerate by spending CE and are especially vulnerable to positive energy. You can learn ordinary jujutsu and choose an innate technique, but cannot buy RCT: Self. This origin is required to recruit cursed spirit companions.',
@@ -89,12 +89,8 @@ function shikigamiIssue(entry){
  if(!selected('Advanced','Basic Shikigami'))return 'Requires Basic Shikigami in Jujutsu.';
  if(!entry.technique)return '';
  if(!state.picks.includes(entry.technique))return 'Select its linked technique to activate it.';
- if(hasNativeShikigami(byId.get(entry.technique)))return 'This technique already has its own shikigami.';
+ if(byId.get(entry.technique)?.tool)return 'Link an innate technique instead of a cursed tool.';
  return '';
-}
-function hasNativeShikigami(technique){
- if(!technique)return false;
- return /(?:creates?|manifests?|summons?|produces?|houses?|generates?|conjures?|controls?|populat\w+)\b[^.!?]{0,110}\bshikigami\b/i.test(technique.body);
 }
 const techniqueSlots=()=>selected('Perks','Extra Innate Technique')?2:1;
 const pickCategory=entry=>entry.tool?'tool':'technique';
@@ -302,7 +298,7 @@ const sectionGuides={
  Techniques:'Browse innate techniques by cost or primary classification. Open Details to read the base technique, with extensions, reversal, maximum, and domain expandable below it. If you purchase Domain Expansion, the listed description shows the version you start with. You can refine and reshape your Domain over time as your character develops it in play. Trump techniques are rare. Each one has a 50/50 chance to cost its listed price or double on your first pick, including random draws. Random draws halve the rolled price, rounded down. The roll stays fixed for that build. You can keep the technique at the rolled price or remove it.',
  Stats:'Spend Jujutsu Points (JP) on six attributes and compare the resulting stats with a canon character. Origin adjustments apply automatically.',
  Jujutsu:'Buy learned abilities, including barriers, healing, and unlocks for your technique’s Reversal, Maximum, or Domain.',
- Shikigami:'Design a standalone summon or link one to a compatible technique. Choose its role, form, and summoning medium.',
+ Shikigami:'Design a standalone summon or link it to any innate technique in your build. Choose its role, form, and summoning medium.',
  'Perks & Drawbacks':'Buy extra advantages or take drawbacks to refund JP. Check each card for its effect and cost or refund.',
  'Cursed tools':'Browse supernatural equipment by name or listed price. Open Details to see what each tool does.',
  Scenario:'Set your starting era, location, and objective. Resources support your character, while complications add obstacles and refund JP.',
@@ -414,9 +410,9 @@ function showCompanionProfile(companion){
 }
 function shikigamiView(){
  const reason=shikigamiIssue({});
- const links=state.picks.map(id=>byId.get(id)).filter(x=>x&&!x.tool&&!hasNativeShikigami(x));
+ const links=state.picks.map(id=>byId.get(id)).filter(x=>x&&!x.tool);
  const roles=Object.entries(shikigamiTypes).map(([role,cost])=>`<option value="${esc(role)}">${esc(role)} · ${cost} JP</option>`).join('');
- return `<h2>Shikigami</h2><p class="muted">Linked summons use the technique’s existing rules.</p>
+ return `<h2>Shikigami</h2><p class="muted">For a linked summon, explain what it does and which existing limit applies. If the technique already summons shikigami, you can use this form to customize one.</p>
  ${reason?`<p class="bad">${esc(reason)}</p>`:''}
  <div class="grid">${state.shikigami.map((x,i)=>{
   const issue=shikigamiIssue(x);
