@@ -1,5 +1,21 @@
 'use strict';
-const {catalog,profiles,ladder,groups}=window.SOURCE;
+const {catalog,profiles:sourceProfiles,ladder,groups}=window.SOURCE;
+const benchmarkUpdates={
+ 'Yuji Itadori — “Awakened”':{output:8,note:'This profile represents Yuji during the final Shinjuku fight. The output rating is for his own cursed energy and does not include the temporary boost from individual Black Flashes.'},
+ 'Kinji Hakari — “The Fever”':{note:'The reserves rating is for Hakari outside a jackpot. During a jackpot, his cursed energy is unlimited for 4 minutes and 11 seconds.'},
+ 'Kokichi Muta — “Ultimate Mechamaru”':{note:'The rating describes Kokichi’s own cursed energy. The energy he banked for Mode: Absolute is a separate stockpile.'},
+ 'Miguel Oduol — “The Man Who Stalled Gojo”':{output:8,note:'His physique, reinforcement control, and technique all contribute to his close-combat performance.'},
+ 'Yuki Tsukumo — “The Star of Mass”':{output:9,note:'Star Rage adds virtual mass to Yuki’s strikes. The output rating measures how much cursed energy she can release.'},
+ 'Kenjaku — “The Thousand-Year Schemer”':{reserves:9,note:'Kenjaku’s barrier skill and control are exceptional. The reserves rating estimates the size of their pool in Geto’s body.'},
+ 'Ryomen Sukuna — “The King of Curses”':{reserves:12,note:'This rating represents Sukuna’s full reserves in his true form, before expenditure during the fight.'},
+ 'Ryomen Sukuna — “The Fallen One”':{reserves:12,note:'This rating represents fully restored Sukuna in Megumi’s body. Output can fall when Megumi resists or as Sukuna takes damage.'}
+};
+const profiles=sourceProfiles.map(profile=>{
+ const update=benchmarkUpdates[profile.name];
+ if(!update)return profile;
+ const [reserves,output,...otherStats]=profile.stats;
+ return {...profile,stats:[update.reserves??reserves,update.output??output,...otherStats],benchmarkNote:update.note};
+});
 const $=id=>document.getElementById(id);
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const modes={
@@ -12,7 +28,7 @@ const modes={
 };
 const attributes=['CE Reserves','CE Output','CE Control','Physicality','Hand-to-Hand','Jujutsu Skill'];
 const statGuides=[
- ['Your total cursed energy. Larger reserves let you fight longer and use costly abilities more often.', '5 Noritoshi Kamo · 8 Choso · 10 Yuta · Sukuna above 10'],
+ ['Your total cursed energy. Larger reserves let you fight longer and use costly abilities more often.', '5 Noritoshi Kamo · 8 Choso · 10 Yuta · 12 Sukuna'],
  ['How much cursed energy you can release at once. It sets the ceiling for reinforcement and raw technique power.', '5 Panda · 8 Nanami · 10 Ryu Ishigori'],
  ['How precisely and efficiently you use cursed energy. Better control reduces waste and helps with delicate applications.', '5 Nobara · 8 Kusakabe · 10 Gojo'],
  ['Your natural strength, speed, durability, and stamina before cursed energy reinforcement.', '5 Yuta · 8 Yuji · 10 Toji'],
@@ -384,7 +400,7 @@ function renderPanel(){
  if(tab==='Perks & Drawbacks')content=`<h2>Perks & drawbacks</h2>${choices('Perks')}${choices('Drawbacks')}`;
  if(tab==='Scenario')content=`<h2>Starting scenario</h2>${selectField('Era','era',(cullingGameOnly(state.origin)?['Culling Game']:startingEras).map(x=>[x,x]),state.era)}${cullingGameOnly(state.origin)?'<p class="muted">Incarnated Sorcerer and Vessel builds start in the Culling Game.</p>':''}${fieldNotes('Starting location','location')}${selectField('Objective','objective',['Survive','Become Grade 1','Become Special Grade','Master Your Technique','Strongest','Protect Someone','Destroy the Curses','Reform Jujutsu Society','Destroy Jujutsu Society','Clan Ambition','Knowledge','Immortality','Legacy','Personal Goal'].map(x=>[x,x]),state.objective)}${fieldNotes('Objective details','objectiveDetails')}${choices('Resources')}${choices('Complications')}`;
  if(tab==='Companions')content=companionView();
- if(tab==='Canon benchmarks')content=`<h2>Canon power benchmarks</h2><p class="muted">Stat ratings and build costs use the CYOA scale.</p><input id="benchmarkSearch" type="search" aria-label="Search canon benchmarks" placeholder="Search character"><div id="benchmarkResults" class="grid section"></div><details class="section"><summary>Canon companion cost reference</summary><table><thead><tr><th scope="col">Kaisen Points</th><th scope="col">Canon companions</th></tr></thead><tbody>${ladder.map(({cost,names})=>`<tr><th scope="row">${cost}</th><td>${esc(names)}</td></tr>`).join('')}</tbody></table></details>`;
+ if(tab==='Canon benchmarks')content=`<h2>Canon power benchmarks</h2><p class="muted">Ratings are CYOA estimates based on each character’s listed form. Temporary boosts, stored energy, techniques, and tools can change how a character performs in a fight.</p><input id="benchmarkSearch" type="search" aria-label="Search canon benchmarks" placeholder="Search character"><div id="benchmarkResults" class="grid section"></div><details class="section"><summary>Canon companion cost reference</summary><table><thead><tr><th scope="col">Kaisen Points</th><th scope="col">Canon companions</th></tr></thead><tbody>${ladder.map(({cost,names})=>`<tr><th scope="row">${cost}</th><td>${esc(names)}</td></tr>`).join('')}</tbody></table></details>`;
  panel.innerHTML=content.replace('</h2>','</h2>'+sectionGuide());
  if(tab==='Canon benchmarks')benchmarks('');
 }
@@ -464,12 +480,9 @@ function benchmarks(term){$('benchmarkResults').innerHTML=profiles.map((x,i)=>({
 function benchmarkOptions(){
  return [['','Choose a canon profile'],...profiles.map((profile,i)=>[String(i),profile.name])];
 }
-function canonRatings(profile){
- return profile.stats.map((rank,i)=>i===0&&rank===10&&profile.name.startsWith('Ryomen Sukuna')?'Above 10':rank);
-}
 function benchmarkTable(stats,label,profile){
  return `<table><thead><tr><th scope="col">Attribute</th><th scope="col">${esc(label)}</th>${profile?`<th scope="col">${esc(profile.name)}</th>`:''}</tr></thead><tbody>${attributes.map((name,i)=>
-  `<tr><th scope="row">${name}</th><td>${stats[i]}</td>${profile?`<td>${canonRatings(profile)[i]}</td>`:''}</tr>`
+  `<tr><th scope="row">${name}</th><td>${stats[i]}</td>${profile?`<td>${profile.stats[i]}</td>`:''}</tr>`
  ).join('')}</tbody></table>`;
 }
 function statsBenchmark(){
@@ -574,7 +587,7 @@ function benchmarkBuild(body){
 }
 function showBenchmarkProfile(profile){
  $('detailBody').innerHTML=`<h2>${esc(profile.name)}</h2><p>${esc(profile.description)}</p>
- <h3>CYOA stats</h3>${benchmarkTable(canonRatings(profile),'Rating')}
+ <h3>CYOA stats</h3>${benchmarkTable(profile.stats,'Rating')}${profile.benchmarkNote?`<p class="muted">${esc(profile.benchmarkNote)}</p>`:''}
  <div class="catalog-prose">${benchmarkBuild(profile.body)}</div>`;
  $('detail').showModal();
 }
