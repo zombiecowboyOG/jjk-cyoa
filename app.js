@@ -2,10 +2,12 @@
 const {catalog,profiles,ladder,groups}=window.SOURCE;
 const $=id=>document.getElementById(id);
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const modes={Rookie:25,Standard:40,Elite:50,Prodigy:60,Monster:75,Unrestricted:100};
+const modes={Rookie:25,Standard:24,Elite:50,Prodigy:60,Monster:75,Unrestricted:100};
+const standardStatBudget=22;
+const usesStatPoints=()=>state.mode==='Standard';
 const attributes=['CE Reserves','CE Output','CE Control','Physicality','Hand-to-Hand','Jujutsu Skill'];
 const statGuides=[
- ['Your total cursed energy. Larger reserves let you fight longer and use costly abilities more often.', '5 Noritoshi Kamo · 8 Choso · 10 Sukuna'],
+ ['Your total cursed energy. Larger reserves let you fight longer and use costly abilities more often.', '5 Noritoshi Kamo · 8 Choso · 10 Yuta · Sukuna above 10'],
  ['How much cursed energy you can release at once. It sets the ceiling for reinforcement and raw technique power.', '5 Panda · 8 Nanami · 10 Ryu Ishigori'],
  ['How precisely and efficiently you use cursed energy. Better control reduces waste and helps with delicate applications.', '5 Nobara · 8 Kusakabe · 10 Gojo'],
  ['Your natural strength, speed, durability, and stamina before cursed energy reinforcement.', '5 Yuta · 8 Yuji · 10 Toji'],
@@ -145,12 +147,22 @@ function undoRandom(category){
  state.randomPicks[category]=null;
 }
 
+function statSpend(){
+ return state.stats.reduce((sum,rank,i)=>{
+  const [min,max]=statBounds(i);
+  if(min===max)return sum;
+  const extra=usesStatPoints()?Math.max(0,rank-7)*(Math.max(0,rank-7)+1)/2:0;
+  return sum+rank-1+extra;
+ },0);
+}
 function totals(){
  const refund=Object.keys(refundCap).reduce((s,g)=>s+Math.min(refundCap[g],groupTotal(g)),0);
- const spent=state.shikigami.filter(x=>!shikigamiIssue(x)).reduce((s,x)=>s+(shikigamiTypes[x.role]||0),0)+(origins[state.origin]||0)+state.stats.reduce((s,x,i)=>s+(statBounds(i)[0]===statBounds(i)[1]?0:x-1),0)+state.picks.reduce((s,id)=>s+pickCost(byId.get(id)),0)+Object.keys(state.choices).filter(g=>signGroup(g)>0).reduce((s,g)=>s+groupTotal(g),0);
+ const spent=state.shikigami.filter(x=>!shikigamiIssue(x)).reduce((s,x)=>s+(shikigamiTypes[x.role]||0),0)+(origins[state.origin]||0)+(usesStatPoints()?0:statSpend())+state.picks.reduce((s,id)=>s+pickCost(byId.get(id)),0)+Object.keys(state.choices).filter(g=>signGroup(g)>0).reduce((s,g)=>s+groupTotal(g),0);
  const starting=modes[state.mode];
  const jpFromUnusedKp=companionTotals().jpFromUnusedKp;
- return {spent,refund,starting,jpFromUnusedKp,left:starting+refund+jpFromUnusedKp-spent};
+ const stats=usesStatPoints()?{spStarting:standardStatBudget,spSpent:statSpend()}:null;
+ return {spent,refund,starting,jpFromUnusedKp,left:starting+refund+jpFromUnusedKp-spent,
+  ...(stats?{...stats,spLeft:stats.spStarting-stats.spSpent}:{})};
 }
 function advancedReason(name){
  const [, ,prereq,feature]=advanced.find(x=>x[0]===name)||[];
@@ -233,7 +245,7 @@ function choices(group,single=false){
  return `<section class="section"><h3>${group}</h3>${cap?`<small>${Math.min(cap,groupTotal(group))} / ${cap} refund JP</small>`:''}<div class="grid">${rows.map(([name,cost,description])=>{
   const effect=group==='Advanced'?jujutsuDescriptions[name]:description;
   const perkNote=group==='Perks'&&name==='Exceptional Physiology'
-   ? ' Raises your ordinary Physicality cap to 9. Ranks 8 and 9 still cost 1 JP each. Heavenly Restriction limits take precedence.'
+   ? ' Raises your ordinary Physicality cap to 9. Buy ranks 8 and 9 at the usual price for your mode. Heavenly Restriction limits take precedence.'
    : '';
   const isSelected=selected(group,name), reason=group==='Advanced'?advancedReason(name):group==='Background'&&name==='Clan Heir'&&!['Minor Clan','Major Clan'].some(x=>selected('Affiliation',x))?'Requires a clan affiliation.':'';
   const unavailable=reason||(cap&&groupTotal(group)+cost>cap?'Refund cap reached.':'');
@@ -296,7 +308,7 @@ function fieldNotes(label,key){return `<label>${label}<textarea data-note="${key
 const sectionGuides={
  Profile:'Choose your origin, affiliation, and background. Your origin can change your stats and which options you can buy.',
  Techniques:'Browse innate techniques by cost or primary classification. Open Details to read the base technique, with extensions, reversal, maximum, and domain expandable below it. If you purchase Domain Expansion, the listed description shows the version you start with. You can refine and reshape your Domain over time as your character develops it in play. Trump techniques are rare. Each one has a 50/50 chance to cost its listed price or double on your first pick, including random draws. Random draws halve the rolled price, rounded down. The roll stays fixed for that build. You can keep the technique at the rolled price or remove it.',
- Stats:'Spend Jujutsu Points (JP) on six attributes and compare the resulting stats with a canon character. Origin adjustments apply automatically.',
+ Stats:'Raise six attributes and compare them with a canon character. Origin adjustments apply automatically.',
  Jujutsu:'Buy learned abilities, including barriers, healing, and unlocks for your technique’s Reversal, Maximum, or Domain.',
  Shikigami:'Design a standalone summon or link it to any innate technique in your build. Choose its role, form, and summoning medium.',
  'Perks & Drawbacks':'Buy extra advantages or take drawbacks to refund JP. Check each card for its effect and cost or refund.',
@@ -337,13 +349,13 @@ function renderPanel(){
  let content='';
  if(tab==='Profile')content=`<h2>Character profile</h2>${selectField('Origin / Heavenly Restriction','origin',Object.entries(origins).map(([k,v])=>[k,k+' · '+v+' JP']),state.origin)}<p class="muted" id="origin-effect">${esc(originDescriptions[state.origin])}</p>${choices('Affiliation',true)}${choices('Background',true)}`;
  if(tab==='Stats'){
-  content=`<h2>Stats</h2><p class="muted">Each purchased rank above 1 costs 1 JP. Stat ranks have diminishing returns, so each additional rank gives you a smaller improvement at higher ranks. Compare ranks 5, 8, and 10 with the canon examples below.</p>
+  content=`<h2>Stats</h2><p class="muted">${usesStatPoints()?`Standard mode starts with ${standardStatBudget} Stat Points (SP). Ranks 2–7 cost 1 SP each. Ranks 8, 9, and 10 cost 2, 3, and 4 SP respectively. Pay for ranks before applying origin bonuses. JP and SP cannot be exchanged.`:'Each purchased rank above 1 costs 1 JP in this mode.'} Stat ranks mark benchmarks. The gap between ranks can vary by attribute.</p>
   <section class="section">
    <h3>Physicality caps</h3>
    <p class="muted">Physicality measures your body before cursed energy reinforcement.</p>
    <table><thead><tr><th scope="col">Build</th><th scope="col">Physicality</th></tr></thead><tbody>
     <tr><th scope="row">Standard build</th><td>Caps at 7</td></tr>
-    <tr><th scope="row">Exceptional Physiology</th><td>Caps at 9. Ranks 8 and 9 cost 1 JP each.</td></tr>
+    <tr><th scope="row">Exceptional Physiology</th><td>Caps at 9. Buy ranks 8 and 9 at the usual price for your mode.</td></tr>
     <tr><th scope="row">Incomplete Zero</th><td>+3, up to 8</td></tr>
     <tr><th scope="row">Zero Cursed Energy</th><td>Fixed at 10</td></tr>
     <tr><th scope="row">Cursed Body</th><td>Fixed at 1</td></tr>
@@ -447,9 +459,12 @@ function benchmarks(term){$('benchmarkResults').innerHTML=profiles.map((x,i)=>({
 function benchmarkOptions(){
  return [['','Choose a canon profile'],...profiles.map((profile,i)=>[String(i),profile.name])];
 }
+function canonRatings(profile){
+ return profile.stats.map((rank,i)=>i===0&&rank===10&&profile.name.startsWith('Ryomen Sukuna')?'Above 10':rank);
+}
 function benchmarkTable(stats,label,profile){
  return `<table><thead><tr><th scope="col">Attribute</th><th scope="col">${esc(label)}</th>${profile?`<th scope="col">${esc(profile.name)}</th>`:''}</tr></thead><tbody>${attributes.map((name,i)=>
-  `<tr><th scope="row">${name}</th><td>${stats[i]}</td>${profile?`<td>${profile.stats[i]}</td>`:''}</tr>`
+  `<tr><th scope="row">${name}</th><td>${stats[i]}</td>${profile?`<td>${canonRatings(profile)[i]}</td>`:''}</tr>`
  ).join('')}</tbody></table>`;
 }
 function statsBenchmark(){
@@ -458,8 +473,9 @@ function statsBenchmark(){
  ${profile?benchmarkTable(attributes.map((_,i)=>effective(i)),'Your build',profile):''}</section>`;
 }
 function sheetText(){
- const {spent,refund,starting,jpFromUnusedKp,left}=totals();
+ const {spent,refund,starting,jpFromUnusedKp,left,spStarting,spSpent,spLeft}=totals();
  const lines=[state.name||'Unnamed sorcerer',state.origin+' · '+state.mode,`${spent} JP spent · ${starting} JP starting · ${refund} JP refunded · ${jpFromUnusedKp} bonus JP from unused KP · ${left} JP remaining`,'','Stats',...attributes.map((a,i)=>a+' · '+effective(i))];
+ if(spStarting)lines.splice(3,0,`${spSpent} SP spent · ${spStarting} SP starting · ${spLeft} SP remaining`);
  for(const x of state.picks.map(id=>byId.get(id))){
   lines.push('',x.name+' · '+pickPrice(x));
   if(x.tool)continue;
@@ -506,9 +522,10 @@ function importBuild(raw){
  return next;
 }
 function summary(){
- const {left,spent,refund,starting,jpFromUnusedKp}=totals();
- $('budget').textContent=left+' JP remaining';$('budget').classList.toggle('bad',left<0);
- $('summary').innerHTML=`<h2>Your build</h2><div class="score ${left<0?'bad':''}">${left} JP left</div><p class="muted">${spent} JP spent · ${starting} JP starting · ${refund} JP refunded · ${jpFromUnusedKp} bonus JP from unused KP</p>${left<0?'<p class="bad">Over your JP budget. Remove purchases or adjust your companion lineup to finish.</p>':''}<p><strong>${esc(state.name||'Unnamed sorcerer')}</strong><br><small>${esc(state.origin)}</small></p>${state.picks.map(id=>{const x=byId.get(id);return `<div class="row"><span>${esc(x.name)}</span><small>${pickPrice(x)}</small><button ${isRandomPick(x)?`data-undo-random="${pickCategory(x)}"`:`data-pick="${id}"`} aria-label="${isRandomPick(x)?'Undo random draw for':'Remove'} ${esc(x.name)}">×</button></div>`;}).join('')}<div class="actions section"><button id="export" class="primary" ${left<0?'disabled':''}>Export build</button><button id="reset">Reset</button></div>`;
+ const {left,spent,refund,starting,jpFromUnusedKp,spStarting,spSpent,spLeft}=totals();
+ const overBudget=left<0||spLeft<0;
+ $('budget').textContent=left+' JP remaining'+(spStarting?' · '+spLeft+' SP remaining':'');$('budget').classList.toggle('bad',overBudget);
+ $('summary').innerHTML=`<h2>Your build</h2><div class="score ${left<0?'bad':''}">${left} JP left</div><p class="muted">${spent} JP spent · ${starting} JP starting · ${refund} JP refunded · ${jpFromUnusedKp} bonus JP from unused KP</p>${spStarting?`<p class="${spLeft<0?'bad':'muted'}">${spSpent} / ${spStarting} SP spent · ${spLeft} SP left</p>`:''}${spLeft<0?'<p class="bad">Over your SP budget. Lower one or more stats to finish.</p>':''}${left<0?'<p class="bad">Over your JP budget. Remove purchases or adjust your companion lineup to finish.</p>':''}<p><strong>${esc(state.name||'Unnamed sorcerer')}</strong><br><small>${esc(state.origin)}</small></p>${state.picks.map(id=>{const x=byId.get(id);return `<div class="row"><span>${esc(x.name)}</span><small>${pickPrice(x)}</small><button ${isRandomPick(x)?`data-undo-random="${pickCategory(x)}"`:`data-pick="${id}"`} aria-label="${isRandomPick(x)?'Undo random draw for':'Remove'} ${esc(x.name)}">×</button></div>`;}).join('')}<div class="actions section"><button id="export" class="primary" ${overBudget?'disabled':''}>Export build</button><button id="reset">Reset</button></div>`;
  const {left:companionLeft}=companionTotals();
  $('summary').insertAdjacentHTML('beforeend',`<p class="muted">${companionLeft} / ${companionBudget} KP unspent</p>${state.companionPicks.map(id=>{const companion=companionsById.get(id);return `<div class="row"><span>${esc(companion.name)}</span><small>${companion.cost} KP</small></div>`;}).join('')}`);
 }
@@ -552,11 +569,11 @@ function benchmarkBuild(body){
 }
 function showBenchmarkProfile(profile){
  $('detailBody').innerHTML=`<h2>${esc(profile.name)}</h2><p>${esc(profile.description)}</p>
- <h3>CYOA stats</h3>${benchmarkTable(profile.stats,'Rating')}
+ <h3>CYOA stats</h3>${benchmarkTable(canonRatings(profile),'Rating')}
  <div class="catalog-prose">${benchmarkBuild(profile.body)}</div>`;
  $('detail').showModal();
 }
-$('mode').innerHTML=Object.entries(modes).map(([n,c])=>`<option value="${n}">${n} · ${c} JP</option>`).join('');
+$('mode').innerHTML=Object.entries(modes).map(([n,c])=>`<option value="${n}">${n} · ${c} JP${n==='Standard'?' + '+standardStatBudget+' SP':''}</option>`).join('');
 document.addEventListener('input',e=>{
  const el=e.target;
  if(el.id==='name'){state.name=el.value;save();}
@@ -648,6 +665,8 @@ document.addEventListener('click',async e=>{
  }
  if(b.id==='reset'&&confirm('Reset this character build?')){state=fresh();render();}
  if(b.id==='export'){
+  const {left,spLeft}=totals();
+  if(left<0||spLeft<0)return;
   const out={...state,shikigami:state.shikigami.map(x=>({...x,active:!shikigamiIssue(x),points:shikigamiIssue(x)?0:shikigamiTypes[x.role]})),totals:{currency:'JP',...totals()},attributes:Object.fromEntries(attributes.map((a,i)=>[a,effective(i)])),catalogSelections:state.picks.map(id=>{const entry=byId.get(id);return {id,name:entry.name,cost:pickCost(entry),listedCost:entry.cost,random:isRandomPick(entry)};})};
   out.companionTotals={currency:'KP',budget:companionBudget,...companionTotals()};
   out.companionSelections=state.companionPicks.map(id=>{const {name,cost}=companionsById.get(id);return {id,name,cost};});
